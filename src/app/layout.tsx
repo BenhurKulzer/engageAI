@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "engageAI — Criar conta",
-  description: "Crie sua conta na plataforma engageAI.",
+  title: "engageAI",
+  description: "Plataforma de atendimento e relacionamento com clientes.",
 };
 
 export default function RootLayout({

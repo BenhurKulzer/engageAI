@@ -1,4 +1,4 @@
-import { AuthBrandPanel, BrandMark } from "@/components/auth/auth-brand-panel";
+import { AuthBrandPanel } from "@/components/auth/auth-brand-panel";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 
 export default function SignUpPage() {
@@ -7,13 +7,6 @@ export default function SignUpPage() {
       <AuthBrandPanel />
 
       <section className="flex flex-col justify-between px-6 py-8 sm:px-10 lg:px-14 lg:py-12">
-        <header className="flex items-center gap-2.5 lg:hidden">
-          <BrandMark className="size-8" />
-          <span className="text-sm font-semibold tracking-tight text-slate-900">
-            engageAI
-          </span>
-        </header>
-
         <div className="mx-auto my-auto w-full max-w-[420px] py-8 lg:py-0">
           <SignUpForm />
         </div>
