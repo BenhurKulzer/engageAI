@@ -1,46 +1,52 @@
+import { AuthBrandPanel, BrandMark } from "@/components/auth/auth-brand-panel";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { CheckCircle2 } from "lucide-react";
+import { Check } from "lucide-react";
 import Link from "next/link";
 
 export default function SignUpSuccessPage() {
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-12">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_var(--color-muted)_0%,_transparent_65%)]"
-      />
-      <Card className="w-full max-w-md border-border/80 text-center shadow-lg">
-        <CardHeader className="items-center space-y-3 pb-2">
-          <div className="flex size-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
-            <CheckCircle2 className="size-7" />
+    <main className="grid min-h-[100dvh] grid-cols-1 bg-background lg:grid-cols-[1.05fr_0.95fr]">
+      <AuthBrandPanel />
+
+      <section className="flex flex-col justify-between px-6 py-8 sm:px-10 lg:px-14 lg:py-12">
+        <header className="flex items-center gap-2.5 lg:hidden">
+          <BrandMark className="size-8" />
+          <span className="text-sm font-semibold tracking-tight text-slate-900">
+            engageAI
+          </span>
+        </header>
+
+        <div className="animate-enter mx-auto my-auto w-full max-w-[420px] py-8 lg:py-0">
+          <div className="mb-6 flex size-12 items-center justify-center rounded-xl border border-emerald-600/20 bg-emerald-600/10 text-emerald-600">
+            <Check className="size-6" strokeWidth={2} />
           </div>
-          <CardTitle className="text-2xl font-semibold tracking-tight">
-            Conta criada com sucesso!
-          </CardTitle>
-          <CardDescription>
-            Seu cadastro na plataforma engageAI foi concluído.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          Seus dados foram salvos com segurança. Você já pode prosseguir ou
-          cadastrar uma nova conta.
-        </CardContent>
-        <CardFooter className="justify-center pt-2">
-          <Link href="/auth/sign-up" className="w-full">
-            <Button variant="outline" className="h-10 w-full">
-              Voltar para criação de conta
-            </Button>
-          </Link>
-        </CardFooter>
-      </Card>
+
+          <div className="space-y-2.5">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+              Conta criada com sucesso
+            </h1>
+            <p className="text-sm leading-relaxed text-slate-600">
+              Seu cadastro na plataforma engageAI foi concluído e seus dados
+              foram salvos com segurança.
+            </p>
+          </div>
+
+          <div className="mt-8 border-t border-slate-200 pt-6">
+            <Link href="/auth/sign-up" className="block w-full">
+              <Button
+                variant="outline"
+                className="h-11 w-full rounded-lg border-slate-300 bg-white font-medium text-slate-900 shadow-none transition-all hover:bg-slate-100 active:scale-[0.985]"
+              >
+                Voltar para criação de conta
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        <footer className="mx-auto w-full max-w-[420px] border-t border-slate-200/80 pt-5 text-xs text-slate-500">
+          Você já pode cadastrar outra conta ou encerrar esta etapa.
+        </footer>
+      </section>
     </main>
   );
 }

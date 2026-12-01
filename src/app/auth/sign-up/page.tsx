@@ -1,21 +1,27 @@
+import { AuthBrandPanel, BrandMark } from "@/components/auth/auth-brand-panel";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 
 export default function SignUpPage() {
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-12">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_var(--color-muted)_0%,_transparent_65%)]"
-      />
-      <div className="mb-8 flex flex-col items-center text-center">
-        <div className="mb-3 flex size-10 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm">
-          eAI
+    <main className="grid min-h-[100dvh] grid-cols-1 bg-background lg:grid-cols-[1.05fr_0.95fr]">
+      <AuthBrandPanel />
+
+      <section className="flex flex-col justify-between px-6 py-8 sm:px-10 lg:px-14 lg:py-12">
+        <header className="flex items-center gap-2.5 lg:hidden">
+          <BrandMark className="size-8" />
+          <span className="text-sm font-semibold tracking-tight text-slate-900">
+            engageAI
+          </span>
+        </header>
+
+        <div className="mx-auto my-auto w-full max-w-[420px] py-8 lg:py-0">
+          <SignUpForm />
         </div>
-        <span className="text-sm font-medium tracking-wide text-muted-foreground">
-          engageAI
-        </span>
-      </div>
-      <SignUpForm />
+
+        <footer className="mx-auto w-full max-w-[420px] border-t border-slate-200/80 pt-5 text-xs text-slate-500">
+          Seus dados são protegidos com criptografia antes de serem armazenados.
+        </footer>
+      </section>
     </main>
   );
 }
