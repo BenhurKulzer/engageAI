@@ -2,9 +2,10 @@
 
 import { FeedbackForm } from "@/components/feedback/feedback-form";
 import { FeedbackList } from "@/components/feedback/feedback-list";
+import { ProductAiSummary } from "@/components/feedback/product-ai-summary";
 import { Card, CardContent } from "@/components/ui/card";
 import type { SessionUser } from "@/lib/auth/session";
-import { cn } from "@/lib/utils";
+import { cn, formatPriceBRL } from "@/lib/utils";
 import type {
   ProductDetail,
   ProductFeedbackItem,
@@ -35,6 +36,7 @@ export function ProductDetailView({
 }: ProductDetailViewProps) {
   const [imageError, setImageError] = useState(false);
   const showImage = Boolean(product.imageUrl) && !imageError;
+  const formattedPrice = formatPriceBRL(product.price);
 
   const feedbackCountLabel =
     stats.total === 0
@@ -114,6 +116,11 @@ export function ProductDetailView({
                 <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
                   {product.name}
                 </h1>
+                {formattedPrice ? (
+                  <p className="text-2xl font-bold tracking-tight text-emerald-700 tabular-nums">
+                    {formattedPrice}
+                  </p>
+                ) : null}
                 {product.description ? (
                   <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600 sm:text-base">
                     {product.description}
@@ -140,6 +147,12 @@ export function ProductDetailView({
           </CardContent>
         </div>
       </Card>
+
+      <ProductAiSummary
+        productId={product.id}
+        feedbackCount={stats.total}
+        latestFeedbackId={feedbacks[0]?.id ?? null}
+      />
 
       <section aria-labelledby="feedbacks-heading" className="mt-10 space-y-5">
         <div className="flex items-center justify-between gap-3">
