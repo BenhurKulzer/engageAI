@@ -175,14 +175,14 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### 1. Run n8n locally (optional)
 
+With **Docker Compose** (recommended, uses [`compose.yml`](./compose.yml) and [`docker/n8n/Dockerfile`](./docker/n8n/Dockerfile)):
+```bash
+docker compose up -d --build
+```
+
 With **npx**:
 ```bash
 npx n8n
-```
-
-Or with **Docker**:
-```bash
-docker run -it --rm --name n8n -p 5678:5678 -v n8n_data:/home/node/.n8n n8nio/n8n
 ```
 
 Access the n8n dashboard at [http://localhost:5678](http://localhost:5678).
