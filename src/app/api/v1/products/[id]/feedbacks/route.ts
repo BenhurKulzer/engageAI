@@ -4,6 +4,7 @@ import {
   ProductNotFoundError,
   createProductFeedback,
 } from "@/server/services/feedbacks";
+import { generateProductAiSummary } from "@/server/services/product-ai-summary";
 import { NextResponse } from "next/server";
 
 export async function POST(
@@ -55,6 +56,15 @@ export async function POST(
       score: parsed.data.score,
       comment: parsed.data.comment,
     });
+
+    try {
+      await generateProductAiSummary(id, { forceRefresh: true });
+    } catch (summaryError) {
+      console.warn(
+        "[POST /api/v1/products/[id]/feedbacks] Failed to refresh AI summary:",
+        summaryError,
+      );
+    }
 
     return NextResponse.json(
       {

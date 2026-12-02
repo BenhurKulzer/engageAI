@@ -55,7 +55,7 @@ O **engageAI** é uma aplicação full-stack construída com foco em tipagem pon
 
 ### Resumo das Avaliações por IA (Mastra + OpenRouter)
 - **Agente Mastra (`product-summary-agent`)** configurado em `src/mastra/agents/product-summary-agent.ts` usando `openrouter/openrouter/free` para sintetizar todos os comentários e notas de cada produto em um resumo geral objetivo.
-- **Endpoint dedicado** `GET /api/v1/products/[id]/summary` com cache em memória invalidado automaticamente quando novas avaliações são adicionadas (ou sob demanda via `?refresh=true`).
+- **Endpoint dedicado** `GET /api/v1/products/[id]/summary` com persistência em Supabase (`ai_summary`) e atualização automática a cada nova avaliação (ou sob demanda via `?refresh=true`).
 - **Seção destacada como IA** (`ProductAiSummary`) exibida entre as informações do produto e as avaliações da comunidade, com estado de carregamento, atualização manual e tratamento de ausência de avaliações.
 
 ---
@@ -69,7 +69,8 @@ O **engageAI** é uma aplicação full-stack construída com foco em tipagem pon
 │       ├── 0001_create_accounts.sql           # Tabela accounts
 │       ├── 0002_create_products.sql           # Tabela products
 │       ├── 0003_create_products_feedbacks.sql # Tabela products_feedbacks
-│       └── 0004_add_price_to_products.sql     # Coluna price em products
+│       ├── 0004_add_price_to_products.sql     # Coluna price em products
+│       └── 0005_add_ai_summary_to_products.sql # Colunas de resumo por IA em products
 ├── docs/
 │   └── ARCHITECTURE.md                        # Visão de arquitetura do projeto
 ├── specs/                                     # Especificações das features
@@ -131,7 +132,7 @@ OPENROUTER_API_KEY=sua-chave-openrouter
 
 ### 3. Aplicar as migrações do banco de dados
 
-Execute os arquivos SQL em [`.supabase/migrations/`](./.supabase/migrations/) em ordem (`0001` até `0004`) no SQL Editor do Supabase (ou via Supabase CLI).
+Execute os arquivos SQL em [`.supabase/migrations/`](./.supabase/migrations/) em ordem (`0001` até `0005`) no SQL Editor do Supabase (ou via Supabase CLI).
 
 ### 4. Iniciar o servidor de desenvolvimento
 
