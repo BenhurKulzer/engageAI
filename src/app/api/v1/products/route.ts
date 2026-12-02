@@ -63,13 +63,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    const product = await createProduct(parsed.data);
+    const { product, created } = await createProduct(parsed.data);
     return NextResponse.json(
       {
-        message: "Produto criado com sucesso.",
+        message: created
+          ? "Produto criado com sucesso."
+          : "Produto atualizado com sucesso.",
         product,
       },
-      { status: 201 },
+      { status: created ? 201 : 200 },
     );
   } catch (error) {
     console.error("[POST /api/v1/products] Unexpected error:", error);

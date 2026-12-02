@@ -18,6 +18,25 @@ const optionalUrlString = (message: string) =>
     return value;
   }, z.string().url(message).optional());
 
+const optionalPrice = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined || value === "") {
+      return undefined;
+    }
+    if (typeof value === "string") {
+      const normalized = value.trim().replace(",", ".");
+      if (normalized === "") return undefined;
+      const parsed = Number(normalized);
+      return Number.isNaN(parsed) ? value : parsed;
+    }
+    return value;
+  },
+  z
+    .number({ invalid_type_error: "Informe um preço válido" })
+    .nonnegative("Preço não pode ser negativo")
+    .optional(),
+);
+
 export const createProductSchema = z.object({
   name: z
     .string()
@@ -35,6 +54,7 @@ export const createProductSchema = z.object({
     .url("Informe uma URL válida"),
   image: optionalUrlString("Informe uma URL de imagem válida"),
   image_url: optionalUrlString("Informe uma URL de imagem válida"),
+  price: optionalPrice,
   score: z.boolean().optional().default(false),
 });
 

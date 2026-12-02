@@ -14,6 +14,7 @@ export interface ProductDetail {
   description: string | null;
   imageUrl: string | null;
   externalLink: string;
+  price: number | null;
   score: boolean;
   createdAt: string;
   updatedAt: string;
@@ -88,7 +89,7 @@ export async function getProductDetailsWithFeedbacks(
   const { data: productData, error: productError } = await supabase
     .from("products")
     .select(
-      "id, name, description, image_url, external_link, score, created_at, updated_at",
+      "id, name, description, image_url, external_link, price, score, created_at, updated_at",
     )
     .eq("id", productId)
     .maybeSingle();
@@ -128,6 +129,10 @@ export async function getProductDetailsWithFeedbacks(
       description: productData.description,
       imageUrl: productData.image_url,
       externalLink: productData.external_link,
+      price:
+        productData.price !== null && productData.price !== undefined
+          ? Number(productData.price)
+          : null,
       score: productData.score,
       createdAt: productData.created_at,
       updatedAt: productData.updated_at,

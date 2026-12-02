@@ -11,6 +11,7 @@ export interface ProductItem {
   description: string | null;
   imageUrl: string | null;
   externalLink: string;
+  price: number | null;
   score: boolean;
   createdAt: string;
   updatedAt: string;
@@ -31,13 +32,14 @@ interface ProductRow {
   description: string | null;
   image_url: string | null;
   external_link: string;
+  price: number | string | null;
   score: boolean;
   created_at: string;
   updated_at: string;
 }
 
 const PRODUCT_COLUMNS =
-  "id, name, description, image_url, external_link, score, created_at, updated_at";
+  "id, name, description, image_url, external_link, price, score, created_at, updated_at";
 
 function mapProductRow(row: ProductRow): ProductItem {
   return {
@@ -46,6 +48,8 @@ function mapProductRow(row: ProductRow): ProductItem {
     description: row.description,
     imageUrl: row.image_url,
     externalLink: row.external_link,
+    price:
+      row.price !== null && row.price !== undefined ? Number(row.price) : null,
     score: row.score,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -96,13 +100,58 @@ export async function listProducts({
   };
 }
 
+export interface CreateProductResult {
+  product: ProductItem;
+  created: boolean;
+}
+
 export async function createProduct(
   input: CreateProductInput,
-): Promise<ProductItem> {
+): Promise<CreateProductResult> {
   const supabase = createSupabaseAdminClient();
-  const id = nanoid();
   const now = new Date().toISOString();
-  const imageUrl = input.image ?? input.image_url ?? null;
+  const imageUrl = input.image ?? input.image_url;
+
+  const { data: existing, error: findError } = await supabase
+    .from("products")
+    .select(PRODUCT_COLUMNS)
+    .eq("external_link", input.external_link)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (findError) {
+    throw new Error(
+      `Erro ao verificar produto existente: ${findError.message}`,
+    );
+  }
+
+  if (existing) {
+    const existingRow = existing as ProductRow;
+    const { data, error } = await supabase
+      .from("products")
+      .update({
+        name: input.name,
+        description: input.description ?? existingRow.description,
+        image_url: imageUrl ?? existingRow.image_url,
+        price: input.price !== undefined ? input.price : existingRow.price,
+        updated_at: now,
+      })
+      .eq("id", existingRow.id)
+      .select(PRODUCT_COLUMNS)
+      .single();
+
+    if (error) {
+      throw new Error(`Erro ao atualizar produto: ${error.message}`);
+    }
+
+    return {
+      product: mapProductRow(data as ProductRow),
+      created: false,
+    };
+  }
+
+  const id = nanoid();
 
   const { data, error } = await supabase
     .from("products")
@@ -110,8 +159,9 @@ export async function createProduct(
       id,
       name: input.name,
       description: input.description ?? null,
-      image_url: imageUrl,
+      image_url: imageUrl ?? null,
       external_link: input.external_link,
+      price: input.price ?? null,
       score: input.score,
       created_at: now,
       updated_at: now,
@@ -123,5 +173,8 @@ export async function createProduct(
     throw new Error(`Erro ao criar produto: ${error.message}`);
   }
 
-  return mapProductRow(data as ProductRow);
+  return {
+    product: mapProductRow(data as ProductRow),
+    created: true,
+  };
 }

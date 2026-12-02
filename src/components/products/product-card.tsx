@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { formatPriceBRL } from "@/lib/utils";
 import type { ProductItem } from "@/server/services/products";
 import { ArrowUpRight, Layers, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -20,6 +21,7 @@ interface ProductCardProps {
 export function ProductCard({ product }: ProductCardProps) {
   const [imageError, setImageError] = useState(false);
   const showImage = Boolean(product.imageUrl) && !imageError;
+  const formattedPrice = formatPriceBRL(product.price);
 
   return (
     <Card className="group gap-0 overflow-hidden border-slate-200/90 bg-white py-0 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300/80 hover:shadow-md">
@@ -60,6 +62,11 @@ export function ProductCard({ product }: ProductCardProps) {
             {product.name}
           </Link>
         </CardTitle>
+        {formattedPrice ? (
+          <p className="text-base font-bold tracking-tight text-emerald-700 tabular-nums">
+            {formattedPrice}
+          </p>
+        ) : null}
       </CardHeader>
 
       <CardContent className="flex-1 px-5 pb-4">
