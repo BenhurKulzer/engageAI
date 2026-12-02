@@ -2,7 +2,7 @@
 
 # ⚡ engageAI
 
-**Plataforma moderna em Next.js + TypeScript com catálogo de produtos, avaliações da comunidade, resumo inteligente por IA com Mastra + OpenRouter, autenticação segura e persistência em Supabase.**
+**Modern Next.js + TypeScript platform featuring a product catalog, community reviews, AI-powered review summaries with Mastra + OpenRouter, secure authentication, and Supabase persistence.**
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
@@ -11,146 +11,147 @@
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 [![tRPC](https://img.shields.io/badge/tRPC-11-2596BE?style=for-the-badge&logo=trpc&logoColor=white)](https://trpc.io/)
 [![Mastra](https://img.shields.io/badge/Mastra.AI-Agents-10B981?style=for-the-badge)](https://mastra.ai/)
-[![Biome](https://img.shields.io/badge/Biome-1.9-60A5FA?style=for-the-badge&logo=biome&logoColor=white)](https://biomejs.dev/)
+[![OpenRouter](https://img.shields.io/badge/OpenRouter-LLM_Router-6467F2?style=for-the-badge&logo=openrouter&logoColor=white)](https://openrouter.ai/)
+[![Biome](https://img.shields.io/badge/Biome-1.9-60A5FA?style=for-the-badge&logo=biome&logoColor=white)](https://biome.dev/)
 [![Bun](https://img.shields.io/badge/Bun-1.4-FBF0DF?style=for-the-badge&logo=bun&logoColor=black)](https://bun.sh/)
 
 </div>
 
 ---
 
-## 📌 Visão Geral
+## 📌 Overview
 
-O **engageAI** é uma aplicação full-stack construída com foco em tipagem ponta a ponta, validação rigorosa, interface responsiva, segurança no armazenamento de credenciais e geração de resumos de avaliações com agentes de IA.
+**engageAI** is a full-stack application built with a focus on end-to-end type safety, strict validation, a responsive interface, secure credential storage, and AI-generated review summaries powered by AI agents.
 
-- 📄 **Arquitetura**: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
-- 📋 **Especificações**: [specs/sign-up.md](./specs/sign-up.md)
+- 📄 **Architecture**: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
+- 📋 **Specifications**: [specs/sign-up.md](./specs/sign-up.md)
 
 ---
 
-## 🛠️ Stack & Tecnologias
+## 🛠️ Tech Stack
 
-| Camada | Tecnologias |
+| Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | Next.js (App Router), React, TypeScript, Tailwind CSS v4, ShadcnUI, React Hook Form, Zod, React Query, DateFNS |
 | **Backend** | Next.js Route Handlers, tRPC, `bcryptjs` (salt + hash), `nanoid`, Mastra.AI + OpenRouter (`openrouter/openrouter/free`) |
-| **Banco de Dados** | Supabase (PostgreSQL) |
-| **Qualidade & Runtime** | Bun, Biome (lint + formatação), TypeScript strict |
-| **Infra & Automação** | Vercel *(hospedagem)*, N8N *(fluxos automatizados)* |
+| **Database** | Supabase (PostgreSQL) |
+| **Quality & Runtime** | Bun, Biome (lint + formatting), TypeScript strict |
+| **Infra & Automation** | Vercel *(hosting)*, N8N *(automated workflows)* |
 
 ---
 
-## ✅ Funcionalidades Implementadas
+## ✅ Implemented Features
 
-### Autenticação (Sign-up, Sign-in e Sessão)
-- **Cadastro (`/auth/sign-up`)**: validação no client e server via **React Hook Form + Zod**, criação de conta via `POST /api/v1/sign-up` e tRPC (`auth.signUp`), senha com salt + hash via `bcryptjs` e autenticação automática após o registro.
-- **Login (`/auth/sign-in`)**: autenticação via `POST /api/v1/sign-in` e logout via `POST /api/v1/sign-out` com cookies de sessão assinados (`SESSION_SECRET`).
+### Authentication (Sign-up, Sign-in, and Session)
+- **Sign up (`/auth/sign-up`)**: client- and server-side validation via **React Hook Form + Zod**, account creation via `POST /api/v1/sign-up` and tRPC (`auth.signUp`), salted + hashed passwords via `bcryptjs`, and automatic sign-in after registration.
+- **Sign in (`/auth/sign-in`)**: authentication via `POST /api/v1/sign-in` and sign out via `POST /api/v1/sign-out` with signed session cookies (`SESSION_SECRET`).
 
-### Catálogo de Produtos (`/`)
-- **Listagem pública** com paginação e scroll infinito (`GET /api/v1/products`).
-- **Suporte a preço** em BRL (`formatPriceBRL`), exibido nos cards e na página de detalhes do produto, além de criação/atualização de produtos via `POST /api/v1/products` (deduplicação por `external_link`).
+### Product Catalog (`/`)
+- **Public listing** with pagination and infinite scroll (`GET /api/v1/products`).
+- **Price support** in BRL (`formatPriceBRL`), displayed on product cards and on the product details page, plus product creation/upsert via `POST /api/v1/products` (deduplication by `external_link`).
 
-### Avaliações da Comunidade (`/products/[id]`)
-- **Página de detalhes do produto** exibindo imagem, média de notas, preço, descrição e link externo.
-- **Envio de avaliações autenticado** (`POST /api/v1/products/[id]/feedbacks`) com nota de 1 a 5 estrelas e comentário, além de listagem ordenada com avatar e data relativa (`date-fns`).
+### Community Reviews (`/products/[id]`)
+- **Product details page** displaying image, average rating, price, description, and external link.
+- **Authenticated review submission** (`POST /api/v1/products/[id]/feedbacks`) with a 1-to-5-star rating and comment, plus an ordered list with avatar and relative timestamp (`date-fns`).
 
-### Resumo das Avaliações por IA (Mastra + OpenRouter)
-- **Agente Mastra (`product-summary-agent`)** configurado em `src/mastra/agents/product-summary-agent.ts` usando `openrouter/openrouter/free` para sintetizar todos os comentários e notas de cada produto em um resumo geral objetivo.
-- **Endpoint dedicado** `GET /api/v1/products/[id]/summary` com persistência em Supabase (`ai_summary`) e atualização automática a cada nova avaliação (ou sob demanda via `?refresh=true`).
-- **Seção destacada como IA** (`ProductAiSummary`) exibida entre as informações do produto e as avaliações da comunidade, com estado de carregamento, atualização manual e tratamento de ausência de avaliações.
+### AI Review Summary (Mastra + OpenRouter)
+- **Mastra agent (`product-summary-agent`)** configured in `src/mastra/agents/product-summary-agent.ts` using `openrouter/openrouter/free` to synthesize all comments and ratings for each product into an objective overall summary.
+- **Dedicated endpoint** `GET /api/v1/products/[id]/summary` with Supabase persistence (`ai_summary`) and automatic updates on every new review (or on demand via `?refresh=true`).
+- **AI-highlighted section** (`ProductAiSummary`) rendered between product details and community reviews, with loading state, manual refresh, and empty-reviews handling.
 
 ---
 
-## 📁 Estrutura do Projeto
+## 📁 Project Structure
 
 ```text
 0-engageAI/
 ├── .supabase/
 │   └── migrations/
-│       ├── 0001_create_accounts.sql           # Tabela accounts
-│       ├── 0002_create_products.sql           # Tabela products
-│       ├── 0003_create_products_feedbacks.sql # Tabela products_feedbacks
-│       ├── 0004_add_price_to_products.sql     # Coluna price em products
-│       └── 0005_add_ai_summary_to_products.sql # Colunas de resumo por IA em products
+│       ├── 0001_create_accounts.sql            # accounts table
+│       ├── 0002_create_products.sql            # products table
+│       ├── 0003_create_products_feedbacks.sql  # products_feedbacks table
+│       ├── 0004_add_price_to_products.sql      # price column in products
+│       └── 0005_add_ai_summary_to_products.sql # AI summary columns in products
 ├── docs/
-│   ├── ARCHITECTURE.md                        # Visão de arquitetura do projeto
+│   ├── ARCHITECTURE.md                         # Project architecture overview
 │   └── n8n/
-│       └── products-sync-workflow.json        # Workflow de exemplo para importar no n8n
-├── specs/                                     # Especificações das features
+│       └── products-sync-workflow.json         # Sample workflow to import into n8n
+├── specs/                                      # Feature specifications
 └── src/
     ├── app/
     │   ├── (platform)/
-    │   │   ├── page.tsx                       # Catálogo público de produtos
-    │   │   └── products/[id]/page.tsx         # Detalhes, resumo IA e avaliações
+    │   │   ├── page.tsx                        # Public product catalog
+    │   │   └── products/[id]/page.tsx          # Details, AI summary, and reviews
     │   ├── api/
-    │   │   ├── trpc/[trpc]/route.ts           # Handler tRPC
+    │   │   ├── trpc/[trpc]/route.ts            # tRPC handler
     │   │   └── v1/
-    │   │       ├── products/                  # REST de produtos, feedbacks e resumo IA
+    │   │       ├── products/                   # REST endpoints for products, feedbacks, and AI summary
     │   │       ├── sign-in/route.ts
     │   │       ├── sign-out/route.ts
     │   │       └── sign-up/route.ts
-    │   └── auth/                              # Páginas de sign-in e sign-up
+    │   └── auth/                               # Sign-in and sign-up pages
     ├── components/
-    │   ├── auth/                              # Formulários de autenticação
-    │   ├── feedback/                          # Detalhes, resumo por IA, lista e form
-    │   ├── layout/                            # Cabeçalho da plataforma
-    │   ├── products/                          # Grid e cards de produtos
+    │   ├── auth/                               # Authentication forms
+    │   ├── feedback/                           # Details, AI summary, list, and form
+    │   ├── layout/                             # Platform header
+    │   ├── products/                           # Product grid and cards
     │   ├── providers/app-providers.tsx
-    │   └── ui/                                # Componentes ShadcnUI
+    │   └── ui/                                 # ShadcnUI components
     ├── lib/
-    │   ├── auth/session.ts                    # Gestão de sessão por cookie
-    │   ├── supabase/server.ts                 # Cliente admin Supabase
+    │   ├── auth/session.ts                     # Cookie-based session management
+    │   ├── supabase/server.ts                  # Supabase admin client
     │   ├── trpc/client.ts
     │   ├── utils.ts
-    │   └── validations/                       # Schemas Zod compartilhados
+    │   └── validations/                        # Shared Zod schemas
     ├── mastra/
-    │   ├── index.ts                           # Instância Mastra
-    │   └── agents/product-summary-agent.ts    # Agente de resumo de avaliações
+    │   ├── index.ts                            # Mastra instance
+    │   └── agents/product-summary-agent.ts     # Review summary agent
     └── server/
-        ├── services/                          # Regras de negócio e serviço de resumo IA
-        └── trpc/                              # Setup e routers tRPC
+        ├── services/                           # Business logic and AI summary service
+        └── trpc/                               # tRPC setup and routers
 ```
 
 ---
 
-## 🚀 Como Rodar Localmente
+## 🚀 Running Locally
 
-### Pré-requisitos
-- **Bun** `>= 1.1` (ou Node.js `>= 20`)
-- Conta no **Supabase** (projeto PostgreSQL criado)
-- Conta no **OpenRouter** (para geração dos resumos de IA)
+### Prerequisites
+- **Bun** `>= 1.1` (or Node.js `>= 20`)
+- A **Supabase** account (PostgreSQL project created)
+- An **OpenRouter** account (for AI summary generation)
 
-### 1. Instalar dependências
+### 1. Install dependencies
 
 ```bash
 bun install
 ```
 
-### 2. Obter a chave do OpenRouter (`OPENROUTER_API_KEY`)
+### 2. Get your OpenRouter API key (`OPENROUTER_API_KEY`)
 
-O agente de resumo de avaliações (`product-summary-agent`) usa o **Mastra** conectado ao modelo gratuito `openrouter/openrouter/free`. Para gerar sua chave:
+The review summary agent (`product-summary-agent`) uses **Mastra** connected to the free `openrouter/openrouter/free` model. To generate your key:
 
-1. Acesse [openrouter.ai](https://openrouter.ai/) e faça login (ou crie uma conta).
-2. Abra a página de chaves em [openrouter.ai/keys](https://openrouter.ai/keys) (ou **Settings → API Keys**).
-3. Clique em **Create API Key**, dê um nome (ex.: `engageAI`) e copie a chave gerada (`sk-or-v1-...`).
-4. Cole a chave na variável `OPENROUTER_API_KEY` do seu `.env`.
+1. Go to [openrouter.ai](https://openrouter.ai/) and sign in (or create an account).
+2. Open the keys page at [openrouter.ai/keys](https://openrouter.ai/keys) (or **Settings → API Keys**).
+3. Click **Create API Key**, give it a name (e.g., `engageAI`), and copy the generated key (`sk-or-v1-...`).
+4. Paste the key into the `OPENROUTER_API_KEY` variable in your `.env` file.
 
-### 3. Configurar variáveis de ambiente
+### 3. Configure environment variables
 
-Crie um arquivo `.env` (ou `.env.local`) na raiz do projeto com as credenciais do Supabase, o segredo de sessão e a chave do OpenRouter:
+Create a `.env` (or `.env.local`) file at the project root with your Supabase credentials, session secret, and OpenRouter API key:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-anon-key
-SUPABASE_SERVICE_ROLE_KEY=sua-service-role-key
-SESSION_SECRET=gere-uma-string-aleatoria-segura-aqui
-OPENROUTER_API_KEY=sk-or-v1-sua-chave-openrouter
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+SESSION_SECRET=generate-a-secure-random-string-here
+OPENROUTER_API_KEY=sk-or-v1-your-openrouter-key
 ```
 
-> Você pode gerar um `SESSION_SECRET` seguro rodando `openssl rand -base64 32`.
+> You can generate a secure `SESSION_SECRET` by running `openssl rand -base64 32`.
 
-### 4. Aplicar as migrações do banco de dados
+### 4. Apply database migrations
 
-Execute os arquivos SQL em [`.supabase/migrations/`](./.supabase/migrations/) em ordem (`0001` até `0005`) no SQL Editor do Supabase (ou via Supabase CLI):
+Run the SQL files in [`.supabase/migrations/`](./.supabase/migrations/) in order (`0001` through `0005`) in the Supabase SQL Editor (or via the Supabase CLI):
 
 1. `0001_create_accounts.sql`
 2. `0002_create_products.sql`
@@ -158,49 +159,49 @@ Execute os arquivos SQL em [`.supabase/migrations/`](./.supabase/migrations/) em
 4. `0004_add_price_to_products.sql`
 5. `0005_add_ai_summary_to_products.sql`
 
-### 5. Iniciar o servidor de desenvolvimento
+### 5. Start the development server
 
 ```bash
 bun run dev
 ```
 
-Acesse [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## 🤖 Configurando o N8N (Automação de Produtos)
+## 🤖 Setting Up N8N (Product Automation)
 
-O **engageAI** expõe o endpoint `POST /api/v1/products` para cadastro e atualização automática de produtos (com deduplicação por `external_link`). Você pode usar o **n8n** para alimentar o catálogo automaticamente.
+**engageAI** exposes the `POST /api/v1/products` endpoint for automatic product creation and updates (with deduplication by `external_link`). You can use **n8n** to feed the catalog automatically.
 
-### 1. Subir o n8n localmente (opcional)
+### 1. Run n8n locally (optional)
 
-Com **npx**:
+With **npx**:
 ```bash
 npx n8n
 ```
 
-Ou com **Docker**:
+Or with **Docker**:
 ```bash
 docker run -it --rm --name n8n -p 5678:5678 -v n8n_data:/home/node/.n8n n8nio/n8n
 ```
 
-Acesse o painel do n8n em [http://localhost:5678](http://localhost:5678).
+Access the n8n dashboard at [http://localhost:5678](http://localhost:5678).
 
-### 2. Importar o workflow de exemplo
+### 2. Import the sample workflow
 
-1. No n8n, abra **Workflows → Add workflow → Import from File**.
-2. Selecione o arquivo [`docs/n8n/products-sync-workflow.json`](./docs/n8n/products-sync-workflow.json).
-3. Se estiver rodando o n8n dentro do Docker e o `engageAI` fora dele (no host), altere a URL do nó **Enviar para engageAI** de `http://localhost:3000/api/v1/products` para `http://host.docker.internal:3000/api/v1/products` (ou para a URL da sua aplicação em produção).
-4. Clique em **Execute workflow** para testar o envio.
+1. In n8n, open **Workflows → Add workflow → Import from File**.
+2. Select [`docs/n8n/products-sync-workflow.json`](./docs/n8n/products-sync-workflow.json).
+3. If running n8n inside Docker and `engageAI` on the host machine, change the URL in the **Enviar para engageAI** node from `http://localhost:3000/api/v1/products` to `http://host.docker.internal:3000/api/v1/products` (or your production app URL).
+4. Click **Execute workflow** to test the request.
 
-### 3. Formato esperado pelo `POST /api/v1/products`
+### 3. Expected payload for `POST /api/v1/products`
 
 ```json
 {
-  "name": "Nome do Produto",
-  "description": "Descrição opcional do produto",
-  "external_link": "https://exemplo.com/produto",
-  "image_url": "https://exemplo.com/imagem.jpg",
+  "name": "Product Name",
+  "description": "Optional product description",
+  "external_link": "https://example.com/product",
+  "image_url": "https://example.com/image.jpg",
   "price": 199.9,
   "score": false
 }
@@ -208,14 +209,14 @@ Acesse o painel do n8n em [http://localhost:5678](http://localhost:5678).
 
 ---
 
-## 🧪 Scripts Disponíveis
+## 🧪 Available Scripts
 
-| Comando | Descrição |
+| Command | Description |
 | :--- | :--- |
-| `bun run dev` | Inicia o servidor Next.js em modo desenvolvimento com Turbopack |
-| `bun run build` | Gera o build de produção |
-| `bun run start` | Sobe o servidor em modo produção |
-| `bun run lint` | Verifica formatação e lint com o Biome |
-| `bun run lint:fix` | Corrige automaticamente lint e formatação com o Biome |
-| `bun run format` | Formata os arquivos com o Biome |
-| `bun run typecheck` | Executa checagem de tipos com `tsc --noEmit` |
+| `bun run dev` | Starts the Next.js development server with Turbopack |
+| `bun run build` | Builds the application for production |
+| `bun run start` | Starts the production server |
+| `bun run lint` | Checks formatting and linting with Biome |
+| `bun run lint:fix` | Automatically fixes lint and formatting issues with Biome |
+| `bun run format` | Formats files with Biome |
+| `bun run typecheck` | Runs type checking with `tsc --noEmit` |
