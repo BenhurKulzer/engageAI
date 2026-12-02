@@ -12,7 +12,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-interface SignUpApiError {
+interface SignUpApiResponse {
+  message?: string;
+  authenticated?: boolean;
   error?: string;
   fieldErrors?: Partial<Record<keyof SignUpInput, string[]>>;
 }
@@ -69,7 +71,7 @@ export function SignUpForm() {
 
       const payload = (await response
         .json()
-        .catch(() => ({}))) as SignUpApiError;
+        .catch(() => ({}))) as SignUpApiResponse;
 
       if (!response.ok) {
         throw payload;
@@ -77,10 +79,15 @@ export function SignUpForm() {
 
       return payload;
     },
-    onSuccess: () => {
-      router.push("/auth/sign-up/success");
+    onSuccess: (data) => {
+      if (data.authenticated) {
+        router.push("/");
+        router.refresh();
+        return;
+      }
+      router.push("/auth/sign-in");
     },
-    onError: (err: SignUpApiError) => {
+    onError: (err: SignUpApiResponse) => {
       if (err?.fieldErrors) {
         for (const [field, messages] of Object.entries(err.fieldErrors)) {
           const message = messages?.[0];

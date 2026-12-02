@@ -1,3 +1,4 @@
+import { createSessionCookie } from "@/lib/auth/session";
 import { signUpSchema } from "@/lib/validations/sign-up";
 import {
   AccountConflictError,
@@ -34,10 +35,25 @@ export async function POST(request: Request) {
 
   try {
     const account = await createAccount(parsed.data);
+    let authenticated = false;
+
+    try {
+      await createSessionCookie({
+        id: account.id,
+        firstName: account.firstName,
+        lastName: account.lastName,
+        email: account.email,
+      });
+      authenticated = true;
+    } catch (sessionError) {
+      console.error("[POST /api/v1/sign-up] Auto-login failed:", sessionError);
+    }
+
     return NextResponse.json(
       {
         message: "Conta criada com sucesso.",
         account,
+        authenticated,
       },
       { status: 201 },
     );
