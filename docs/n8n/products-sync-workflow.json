@@ -1,0 +1,121 @@
+{
+  "name": "engageAI - Sincronizar Produto",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b8c4e1a2-1111-4444-8888-000000000001",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-name",
+              "name": "name",
+              "value": "Teclado Mecânico Keychron K2",
+              "type": "string"
+            },
+            {
+              "id": "field-description",
+              "name": "description",
+              "value": "Teclado mecânico compacto 75% sem fio com switches táteis e iluminação RGB.",
+              "type": "string"
+            },
+            {
+              "id": "field-external-link",
+              "name": "external_link",
+              "value": "https://www.keychron.com/products/keychron-k2-wireless-mechanical-keyboard",
+              "type": "string"
+            },
+            {
+              "id": "field-image-url",
+              "name": "image_url",
+              "value": "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800",
+              "type": "string"
+            },
+            {
+              "id": "field-price",
+              "name": "price",
+              "value": 649.9,
+              "type": "number"
+            },
+            {
+              "id": "field-score",
+              "name": "score",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b8c4e1a2-2222-4444-8888-000000000002",
+      "name": "Dados do Produto",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/v1/products",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": {{ JSON.stringify($json.name) }},\n  \"description\": {{ JSON.stringify($json.description) }},\n  \"external_link\": {{ JSON.stringify($json.external_link) }},\n  \"image_url\": {{ JSON.stringify($json.image_url) }},\n  \"price\": {{ $json.price }},\n  \"score\": {{ $json.score }}\n}",
+        "options": {}
+      },
+      "id": "b8c4e1a2-3333-4444-8888-000000000003",
+      "name": "Enviar para engageAI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 300]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Dados do Produto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dados do Produto": {
+      "main": [
+        [
+          {
+            "node": "Enviar para engageAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

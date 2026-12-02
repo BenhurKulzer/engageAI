@@ -72,7 +72,9 @@ O **engageAI** é uma aplicação full-stack construída com foco em tipagem pon
 │       ├── 0004_add_price_to_products.sql     # Coluna price em products
 │       └── 0005_add_ai_summary_to_products.sql # Colunas de resumo por IA em products
 ├── docs/
-│   └── ARCHITECTURE.md                        # Visão de arquitetura do projeto
+│   ├── ARCHITECTURE.md                        # Visão de arquitetura do projeto
+│   └── n8n/
+│       └── products-sync-workflow.json        # Workflow de exemplo para importar no n8n
 ├── specs/                                     # Especificações das features
 └── src/
     ├── app/
@@ -112,35 +114,97 @@ O **engageAI** é uma aplicação full-stack construída com foco em tipagem pon
 
 ## 🚀 Como Rodar Localmente
 
+### Pré-requisitos
+- **Bun** `>= 1.1` (ou Node.js `>= 20`)
+- Conta no **Supabase** (projeto PostgreSQL criado)
+- Conta no **OpenRouter** (para geração dos resumos de IA)
+
 ### 1. Instalar dependências
 
 ```bash
 bun install
 ```
 
-### 2. Configurar variáveis de ambiente
+### 2. Obter a chave do OpenRouter (`OPENROUTER_API_KEY`)
 
-Crie um arquivo `.env` (ou `.env.local`) na raiz do projeto com as credenciais do Supabase, o segredo de sessão e a chave do OpenRouter para o agente de IA:
+O agente de resumo de avaliações (`product-summary-agent`) usa o **Mastra** conectado ao modelo gratuito `openrouter/openrouter/free`. Para gerar sua chave:
+
+1. Acesse [openrouter.ai](https://openrouter.ai/) e faça login (ou crie uma conta).
+2. Abra a página de chaves em [openrouter.ai/keys](https://openrouter.ai/keys) (ou **Settings → API Keys**).
+3. Clique em **Create API Key**, dê um nome (ex.: `engageAI`) e copie a chave gerada (`sk-or-v1-...`).
+4. Cole a chave na variável `OPENROUTER_API_KEY` do seu `.env`.
+
+### 3. Configurar variáveis de ambiente
+
+Crie um arquivo `.env` (ou `.env.local`) na raiz do projeto com as credenciais do Supabase, o segredo de sessão e a chave do OpenRouter:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-anon-key
 SUPABASE_SERVICE_ROLE_KEY=sua-service-role-key
-SESSION_SECRET=seu-segredo-de-sessao
-OPENROUTER_API_KEY=sua-chave-openrouter
+SESSION_SECRET=gere-uma-string-aleatoria-segura-aqui
+OPENROUTER_API_KEY=sk-or-v1-sua-chave-openrouter
 ```
 
-### 3. Aplicar as migrações do banco de dados
+> Você pode gerar um `SESSION_SECRET` seguro rodando `openssl rand -base64 32`.
 
-Execute os arquivos SQL em [`.supabase/migrations/`](./.supabase/migrations/) em ordem (`0001` até `0005`) no SQL Editor do Supabase (ou via Supabase CLI).
+### 4. Aplicar as migrações do banco de dados
 
-### 4. Iniciar o servidor de desenvolvimento
+Execute os arquivos SQL em [`.supabase/migrations/`](./.supabase/migrations/) em ordem (`0001` até `0005`) no SQL Editor do Supabase (ou via Supabase CLI):
+
+1. `0001_create_accounts.sql`
+2. `0002_create_products.sql`
+3. `0003_create_products_feedbacks.sql`
+4. `0004_add_price_to_products.sql`
+5. `0005_add_ai_summary_to_products.sql`
+
+### 5. Iniciar o servidor de desenvolvimento
 
 ```bash
 bun run dev
 ```
 
 Acesse [http://localhost:3000](http://localhost:3000).
+
+---
+
+## 🤖 Configurando o N8N (Automação de Produtos)
+
+O **engageAI** expõe o endpoint `POST /api/v1/products` para cadastro e atualização automática de produtos (com deduplicação por `external_link`). Você pode usar o **n8n** para alimentar o catálogo automaticamente.
+
+### 1. Subir o n8n localmente (opcional)
+
+Com **npx**:
+```bash
+npx n8n
+```
+
+Ou com **Docker**:
+```bash
+docker run -it --rm --name n8n -p 5678:5678 -v n8n_data:/home/node/.n8n n8nio/n8n
+```
+
+Acesse o painel do n8n em [http://localhost:5678](http://localhost:5678).
+
+### 2. Importar o workflow de exemplo
+
+1. No n8n, abra **Workflows → Add workflow → Import from File**.
+2. Selecione o arquivo [`docs/n8n/products-sync-workflow.json`](./docs/n8n/products-sync-workflow.json).
+3. Se estiver rodando o n8n dentro do Docker e o `engageAI` fora dele (no host), altere a URL do nó **Enviar para engageAI** de `http://localhost:3000/api/v1/products` para `http://host.docker.internal:3000/api/v1/products` (ou para a URL da sua aplicação em produção).
+4. Clique em **Execute workflow** para testar o envio.
+
+### 3. Formato esperado pelo `POST /api/v1/products`
+
+```json
+{
+  "name": "Nome do Produto",
+  "description": "Descrição opcional do produto",
+  "external_link": "https://exemplo.com/produto",
+  "image_url": "https://exemplo.com/imagem.jpg",
+  "price": 199.9,
+  "score": false
+}
+```
 
 ---
 
