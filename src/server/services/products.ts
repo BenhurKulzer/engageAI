@@ -13,6 +13,7 @@ export interface ProductItem {
   externalLink: string;
   price: number | null;
   score: boolean;
+  feedbackCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -34,12 +35,15 @@ interface ProductRow {
   external_link: string;
   price: number | string | null;
   score: boolean;
+  products_feedbacks?: Array<{ count: number }> | null;
   created_at: string;
   updated_at: string;
 }
 
 const PRODUCT_COLUMNS =
   "id, name, description, image_url, external_link, price, score, created_at, updated_at";
+
+const PRODUCT_LIST_COLUMNS = `${PRODUCT_COLUMNS}, products_feedbacks(count)`;
 
 function mapProductRow(row: ProductRow): ProductItem {
   return {
@@ -51,6 +55,9 @@ function mapProductRow(row: ProductRow): ProductItem {
     price:
       row.price !== null && row.price !== undefined ? Number(row.price) : null,
     score: row.score,
+    feedbackCount: Array.isArray(row.products_feedbacks)
+      ? Number(row.products_feedbacks[0]?.count ?? 0)
+      : 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -66,7 +73,7 @@ export async function listProducts({
 
   const { data, count, error } = await supabase
     .from("products")
-    .select(PRODUCT_COLUMNS, { count: "exact" })
+    .select(PRODUCT_LIST_COLUMNS, { count: "exact" })
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(from, to);

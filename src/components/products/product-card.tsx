@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/card";
 import { formatPriceBRL } from "@/lib/utils";
 import type { ProductItem } from "@/server/services/products";
-import { ArrowUpRight, Layers, Sparkles } from "lucide-react";
+import { ArrowUpRight, Layers, MessageSquare, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -22,6 +22,10 @@ export function ProductCard({ product }: ProductCardProps) {
   const [imageError, setImageError] = useState(false);
   const showImage = Boolean(product.imageUrl) && !imageError;
   const formattedPrice = formatPriceBRL(product.price);
+  const feedbackCountLabel =
+    product.feedbackCount === 1
+      ? "1 comentário"
+      : `${product.feedbackCount} comentários`;
 
   return (
     <Card className="group gap-0 overflow-hidden border-slate-200/90 bg-white py-0 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300/80 hover:shadow-md">
@@ -62,11 +66,20 @@ export function ProductCard({ product }: ProductCardProps) {
             {product.name}
           </Link>
         </CardTitle>
-        {formattedPrice ? (
-          <p className="text-base font-bold tracking-tight text-emerald-700 tabular-nums">
-            {formattedPrice}
-          </p>
-        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {formattedPrice ? (
+            <p className="text-base font-bold tracking-tight text-emerald-700 tabular-nums">
+              {formattedPrice}
+            </p>
+          ) : null}
+          <Link
+            href={`/products/${product.id}#feedbacks-heading`}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-emerald-700"
+          >
+            <MessageSquare className="size-3.5" aria-hidden="true" />
+            <span className="tabular-nums">{feedbackCountLabel}</span>
+          </Link>
+        </div>
       </CardHeader>
 
       <CardContent className="flex-1 px-5 pb-4">
