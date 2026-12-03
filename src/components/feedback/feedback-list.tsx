@@ -73,9 +73,16 @@ export function FeedbackList({ feedbacks }: FeedbackListProps) {
                     loading="lazy"
                   />
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">
-                      {fullName}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-slate-900">
+                        {fullName}
+                      </p>
+                      {feedback.source === "external" ? (
+                        <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
+                          Do produto
+                        </span>
+                      ) : null}
+                    </div>
                     <time
                       dateTime={feedback.createdAt}
                       title={fullDate}

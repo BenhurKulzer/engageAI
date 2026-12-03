@@ -62,7 +62,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://localhost:3000/api/v1/products",
+        "url": "https://engage-ai-ten.vercel.app/api/v1/products",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -82,6 +82,18 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://engage-ai-ten.vercel.app/api/v1/products/{{ $json.product.id }}/feedbacks/sync",
+        "options": {}
+      },
+      "id": "b8c4e1a2-4444-4444-8888-000000000004",
+      "name": "Sincronizar Comentários do Produto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 300]
     }
   ],
   "pinData": {},
@@ -102,6 +114,17 @@
         [
           {
             "node": "Enviar para engageAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar para engageAI": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar Comentários do Produto",
             "type": "main",
             "index": 0
           }

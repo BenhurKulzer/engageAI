@@ -3,6 +3,7 @@
 import { FeedbackForm } from "@/components/feedback/feedback-form";
 import { FeedbackList } from "@/components/feedback/feedback-list";
 import { ProductAiSummary } from "@/components/feedback/product-ai-summary";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { SessionUser } from "@/lib/auth/session";
 import { cn, formatPriceBRL } from "@/lib/utils";
@@ -13,12 +14,15 @@ import type {
 } from "@/server/services/feedbacks";
 import {
   ArrowLeft,
+  Download,
   ExternalLink,
   ImageOff,
+  Loader2,
   MessageSquare,
   Star,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 interface ProductDetailViewProps {
@@ -34,9 +38,55 @@ export function ProductDetailView({
   stats,
   user,
 }: ProductDetailViewProps) {
+  const router = useRouter();
   const [imageError, setImageError] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<{
+    text: string;
+    tone: "info" | "error";
+  } | null>(null);
   const showImage = Boolean(product.imageUrl) && !imageError;
   const formattedPrice = formatPriceBRL(product.price);
+
+  async function handleSyncExternalReviews() {
+    setIsSyncing(true);
+    setSyncMessage(null);
+    try {
+      const response = await fetch(
+        `/api/v1/products/${product.id}/feedbacks/sync`,
+        { method: "POST" },
+      );
+      const data = (await response.json()) as {
+        message?: string;
+        error?: string;
+        importedCount?: number;
+      };
+
+      if (!response.ok) {
+        setSyncMessage({
+          text: data.error ?? "Não foi possível buscar comentários do produto.",
+          tone: "error",
+        });
+        return;
+      }
+
+      setSyncMessage({
+        text: data.message ?? "Sincronização concluída.",
+        tone: "info",
+      });
+
+      if ((data.importedCount ?? 0) > 0) {
+        router.refresh();
+      }
+    } catch {
+      setSyncMessage({
+        text: "Erro de conexão ao buscar comentários do produto.",
+        tone: "error",
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  }
 
   const feedbackCountLabel =
     stats.total === 0
@@ -155,7 +205,7 @@ export function ProductDetailView({
       />
 
       <section aria-labelledby="feedbacks-heading" className="mt-10 space-y-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <MessageSquare
               className="size-5 text-emerald-600"
@@ -167,11 +217,40 @@ export function ProductDetailView({
             >
               Avaliações da comunidade
             </h2>
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-600">
+              {stats.total}
+            </span>
           </div>
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-600">
-            {stats.total}
-          </span>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleSyncExternalReviews}
+            disabled={isSyncing}
+            className="gap-1.5 border-slate-200 text-slate-700 hover:bg-slate-50"
+          >
+            {isSyncing ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="size-3.5" aria-hidden="true" />
+            )}
+            {isSyncing ? "Buscando..." : "Buscar do produto"}
+          </Button>
         </div>
+
+        {syncMessage ? (
+          <output
+            className={cn(
+              "block rounded-lg border px-3.5 py-2.5 text-sm",
+              syncMessage.tone === "error"
+                ? "border-red-200 bg-red-50 text-red-700"
+                : "border-slate-200 bg-slate-50 text-slate-700",
+            )}
+          >
+            {syncMessage.text}
+          </output>
+        ) : null}
 
         <FeedbackList feedbacks={feedbacks} />
       </section>
