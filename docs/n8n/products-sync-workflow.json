@@ -135,8 +135,30 @@
     },
     {
       "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "b8c4e1a2-4444-4444-8888-000000000009",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1260, 300]
+    },
+    {
+      "parameters": {
+        "amount": 4,
+        "unit": "seconds"
+      },
+      "id": "b8c4e1a2-4444-4444-8888-000000000010",
+      "name": "Aguardar (Anti-Block)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1480, 300]
+    },
+    {
+      "parameters": {
         "method": "GET",
-        "url": "={{ $json.product.externalLink }}",
+        "url": "={{ $('Loop Over Items').item.json.product.externalLink }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -162,13 +184,13 @@
       "name": "Buscar HTML do Produto",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1260, 300],
+      "position": [1700, 300],
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "=https://engage-ai-ten.vercel.app/api/v1/products/{{ $('Enviar para engageAI').item.json.product.id }}/feedbacks/sync",
+        "url": "=https://engage-ai-ten.vercel.app/api/v1/products/{{ $('Loop Over Items').item.json.product.id }}/feedbacks/sync",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -187,7 +209,8 @@
       "name": "Sincronizar Comentários do Produto",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1480, 300]
+      "position": [1920, 300],
+      "onError": "continueRegularOutput"
     }
   ],
   "pinData": {},
@@ -240,6 +263,29 @@
       "main": [
         [
           {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Aguardar (Anti-Block)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aguardar (Anti-Block)": {
+      "main": [
+        [
+          {
             "node": "Buscar HTML do Produto",
             "type": "main",
             "index": 0
@@ -252,6 +298,17 @@
         [
           {
             "node": "Sincronizar Comentários do Produto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sincronizar Comentários do Produto": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
             "type": "main",
             "index": 0
           }
