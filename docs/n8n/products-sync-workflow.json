@@ -22,34 +22,8 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "field-target-url",
-              "name": "target_url",
-              "value": "https://www.amazon.com.br/deals",
-              "type": "string"
-            },
-            {
-              "id": "field-limit",
-              "name": "limit",
-              "value": 10,
-              "type": "number"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "b8c4e1a2-2222-4444-8888-000000000002",
-      "name": "Configurar URL",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [380, 300]
-    },
-    {
-      "parameters": {
         "method": "GET",
-        "url": "={{ $json.target_url }}",
+        "url": "https://www.amazon.com.br/deals",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -79,17 +53,17 @@
       "name": "Buscar HTML da Página",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [600, 300]
+      "position": [380, 300]
     },
     {
       "parameters": {
-        "jsCode": "const html = $input.first().json.data || '';\nconst targetUrl = $('Configurar URL').first().json.target_url;\nconst limit = Number($('Configurar URL').first().json.limit || 10);\nconst origin = new URL(targetUrl).origin;\n\nif (!html || html.length < 200) {\n  throw new Error('HTML vazio retornado pela página.');\n}\n\nconst decode = (str) =>\n  String(str || '')\n    .replace(/&amp;/g, '&')\n    .replace(/&quot;/g, '\"')\n    .replace(/&#39;/g, \"'\")\n    .replace(/&lt;/g, '<')\n    .replace(/&gt;/g, '>')\n    .replace(/&nbsp;/g, ' ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n\nconst parsePrice = (raw) => {\n  if (typeof raw === 'number' && !Number.isNaN(raw) && raw >= 0) return raw;\n  const match = String(raw || '').match(/(\\d{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+(?:\\.\\d{2})?)/);\n  if (!match) return undefined;\n  const normalized = match[1].includes(',')\n    ? match[1].replace(/\\./g, '').replace(',', '.')\n    : match[1];\n  const num = Number(normalized);\n  return Number.isNaN(num) || num < 0 ? undefined : num;\n};\n\nconst productsMap = new Map();\n\nconst addProduct = (item) => {\n  if (!item || !item.external_link || !item.name) return;\n  const cleanName = decode(item.name).slice(0, 150);\n  if (cleanName.length < 3) return;\n  if (productsMap.has(item.external_link)) return;\n  productsMap.set(item.external_link, {\n    name: cleanName,\n    description: item.description ? decode(item.description).slice(0, 1000) : undefined,\n    external_link: item.external_link,\n    image_url: item.image_url || undefined,\n    price: item.price,\n    score: false,\n  });\n};\n\n// 1) JSON-LD Product / ItemList (e-commerces em geral)\nconst ldRegex = /<script[^>]*type=[\"']application\\/ld\\+json[\"'][^>]*>([\\s\\S]*?)<\\/script>/gi;\nfor (const m of html.matchAll(ldRegex)) {\n  try {\n    const data = JSON.parse(m[1].trim());\n    const stack = Array.isArray(data) ? [...data] : [data];\n    while (stack.length > 0 && productsMap.size < limit) {\n      const node = stack.shift();\n      if (!node || typeof node !== 'object') continue;\n      if (Array.isArray(node)) { stack.push(...node); continue; }\n      if (node['@type'] === 'Product' && node.name) {\n        const rawUrl = node.url || node.offers?.url;\n        const link = rawUrl ? new URL(rawUrl, origin).href : null;\n        if (link) {\n          addProduct({\n            name: node.name,\n            description: node.description,\n            external_link: link,\n            image_url: Array.isArray(node.image) ? node.image[0] : node.image,\n            price: parsePrice(node.offers?.price ?? node.offers?.[0]?.price),\n          });\n        }\n      }\n      for (const v of Object.values(node)) {\n        if (v && typeof v === 'object') stack.push(v);\n      }\n    }\n  } catch {}\n}\n\n// 2) Links de produtos Amazon (/dp/ASIN) no HTML\nconst dpRegex = /<a[^>]+href=[\"']([^\"']*\\/dp\\/([A-Z0-9]{10})[^\"']*)[\"'][^>]*>([\\s\\S]*?)<\\/a>/gi;\nfor (const m of html.matchAll(dpRegex)) {\n  if (productsMap.size >= limit) break;\n  const rawHref = m[1];\n  const asin = m[2];\n  const anchorHtml = m[3];\n  const fullLink = `${origin}/dp/${asin}`;\n  if (productsMap.has(fullLink)) continue;\n\n  const idx = m.index ?? 0;\n  const context = html.slice(Math.max(0, idx - 600), Math.min(html.length, idx + 1500));\n  const altMatch = context.match(/alt=[\"']([^\"']{4,150})[\"']/i);\n  const imgMatch = context.match(/src=[\"'](https:\\/\\/m\\.media-amazon\\.com\\/images\\/I\\/[^\"']+)[\"']/i);\n  const priceMatch = context.match(/R\\$\\s*[\\d.,]+/i);\n  const textName = decode(anchorHtml) || decode(altMatch?.[1] || '');\n\n  if (!textName || textName.length < 4) continue;\n\n  addProduct({\n    name: textName,\n    external_link: fullLink,\n    image_url: imgMatch?.[1],\n    price: parsePrice(priceMatch?.[0]),\n  });\n}\n\nconst results = Array.from(productsMap.values()).slice(0, limit);\n\nif (results.length === 0) {\n  throw new Error(\n    'Nenhum produto extraído do HTML retornado. O site pode exigir execução de JavaScript (use um scraper headless/API) ou bloqueou a requisição.'\n  );\n}\n\nreturn results.map((item) => ({ json: item }));"
+        "jsCode": "const html = $input.first().json.data || '';\nconst targetUrl = 'https://www.amazon.com.br/deals';\nconst limit = 10;\nconst origin = new URL(targetUrl).origin;\n\nif (!html || html.length < 200) {\n  throw new Error('HTML vazio retornado pela página.');\n}\n\nconst decode = (str) =>\n  String(str || '')\n    .replace(/&amp;/g, '&')\n    .replace(/&quot;/g, '\"')\n    .replace(/&#39;/g, \"'\")\n    .replace(/&lt;/g, '<')\n    .replace(/&gt;/g, '>')\n    .replace(/&nbsp;/g, ' ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n\nconst parsePrice = (raw) => {\n  if (typeof raw === 'number' && !Number.isNaN(raw) && raw >= 0) return raw;\n  const match = String(raw || '').match(/(\\d{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+(?:\\.\\d{2})?)/);\n  if (!match) return undefined;\n  const normalized = match[1].includes(',')\n    ? match[1].replace(/\\./g, '').replace(',', '.')\n    : match[1];\n  const num = Number(normalized);\n  return Number.isNaN(num) || num < 0 ? undefined : num;\n};\n\nconst productsMap = new Map();\n\nconst addProduct = (item) => {\n  if (!item || !item.external_link || !item.name) return;\n  const cleanName = decode(item.name).slice(0, 150);\n  if (cleanName.length < 3) return;\n  if (productsMap.has(item.external_link)) return;\n  productsMap.set(item.external_link, {\n    name: cleanName,\n    description: item.description ? decode(item.description).slice(0, 1000) : undefined,\n    external_link: item.external_link,\n    image_url: item.image_url || undefined,\n    price: item.price,\n    score: false,\n  });\n};\n\n// 1) JSON-LD Product / ItemList (e-commerces em geral)\nconst ldRegex = /<script[^>]*type=[\"']application\\/ld\\+json[\"'][^>]*>([\\s\\S]*?)<\\/script>/gi;\nfor (const m of html.matchAll(ldRegex)) {\n  try {\n    const data = JSON.parse(m[1].trim());\n    const stack = Array.isArray(data) ? [...data] : [data];\n    while (stack.length > 0 && productsMap.size < limit) {\n      const node = stack.shift();\n      if (!node || typeof node !== 'object') continue;\n      if (Array.isArray(node)) { stack.push(...node); continue; }\n      if (node['@type'] === 'Product' && node.name) {\n        const rawUrl = node.url || node.offers?.url;\n        const link = rawUrl ? new URL(rawUrl, origin).href : null;\n        if (link) {\n          addProduct({\n            name: node.name,\n            description: node.description,\n            external_link: link,\n            image_url: Array.isArray(node.image) ? node.image[0] : node.image,\n            price: parsePrice(node.offers?.price ?? node.offers?.[0]?.price),\n          });\n        }\n      }\n      for (const v of Object.values(node)) {\n        if (v && typeof v === 'object') stack.push(v);\n      }\n    }\n  } catch {}\n}\n\n// 2) Links de produtos Amazon (/dp/ASIN) no HTML\nconst dpRegex = /<a[^>]+href=[\"']([^\"']*\\/dp\\/([A-Z0-9]{10})[^\"']*)[\"'][^>]*>([\\s\\S]*?)<\\/a>/gi;\nfor (const m of html.matchAll(dpRegex)) {\n  if (productsMap.size >= limit) break;\n  const rawHref = m[1];\n  const asin = m[2];\n  const anchorHtml = m[3];\n  const fullLink = `${origin}/dp/${asin}`;\n  if (productsMap.has(fullLink)) continue;\n\n  const idx = m.index ?? 0;\n  const context = html.slice(Math.max(0, idx - 600), Math.min(html.length, idx + 1500));\n  const altMatch = context.match(/alt=[\"']([^\"']{4,150})[\"']/i);\n  const imgMatch = context.match(/src=[\"'](https:\\/\\/m\\.media-amazon\\.com\\/images\\/I\\/[^\"']+)[\"']/i);\n  const priceMatch = context.match(/R\\$\\s*[\\d.,]+/i);\n  const textName = decode(anchorHtml) || decode(altMatch?.[1] || '');\n\n  if (!textName || textName.length < 4) continue;\n\n  addProduct({\n    name: textName,\n    external_link: fullLink,\n    image_url: imgMatch?.[1],\n    price: parsePrice(priceMatch?.[0]),\n  });\n}\n\nconst results = Array.from(productsMap.values()).slice(0, limit);\n\nif (results.length === 0) {\n  throw new Error(\n    'Nenhum produto extraído do HTML retornado. O site pode exigir execução de JavaScript (use um scraper headless/API) ou bloqueou a requisição.'\n  );\n}\n\nreturn results.map((item) => ({ json: item }));"
       },
       "id": "b8c4e1a2-2222-4444-8888-000000000007",
       "name": "Extrair Produtos do HTML",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [820, 300]
+      "position": [600, 300]
     },
     {
       "parameters": {
@@ -175,17 +149,6 @@
   "pinData": {},
   "connections": {
     "Schedule Trigger (Diário)": {
-      "main": [
-        [
-          {
-            "node": "Configurar URL",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Configurar URL": {
       "main": [
         [
           {
