@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { mastra } from "@/mastra";
 import type { ExternalFeedbackInput } from "@/server/services/feedbacks";
 
 export interface ExtractExternalReviewsResult {
@@ -145,6 +146,29 @@ function extractFromJsonLd(html: string): ExternalFeedbackInput[] {
   return results;
 }
 
+function extractFromMicrodataHtml(html: string): ExternalFeedbackInput[] {
+  const results: ExternalFeedbackInput[] = [];
+  const reviewBodyRegex =
+    /itemprop=["']reviewBody["'][^>]*>([\s\S]*?)<\/(?:p|div|span|blockquote)>/gi;
+
+  for (const match of html.matchAll(reviewBodyRegex)) {
+    const comment = decodeHtmlEntities(match[1] ?? "").slice(0, 2000);
+    if (comment.length < 3) continue;
+
+    const authorName = "Cliente do produto";
+    const score = 5;
+
+    results.push({
+      score,
+      comment,
+      authorName,
+      externalReviewId: buildReviewId(authorName, score, comment),
+    });
+  }
+
+  return results;
+}
+
 function extractFromJudgemeHtml(html: string): ExternalFeedbackInput[] {
   const results: ExternalFeedbackInput[] = [];
   const blockRegex =
@@ -179,6 +203,128 @@ function extractFromJudgemeHtml(html: string): ExternalFeedbackInput[] {
   }
 
   return results;
+}
+
+function htmlToCleanText(html: string): string {
+  const stripped = html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<(nav|header|footer)[\s\S]*?<\/\1>/gi, " ");
+
+  const clean = decodeHtmlEntities(stripped);
+  if (clean.length <= 12000) {
+    return clean;
+  }
+
+  const keywordMatch = clean.search(
+    /\b(reviews?|avaliaç(?:ões|ão)|comentários?|opini(?:ões|ão)|customer reviews?|ratings?)\b/i,
+  );
+  if (keywordMatch > 2000) {
+    const start = Math.max(0, keywordMatch - 1000);
+    return clean.slice(start, start + 12000);
+  }
+
+  return clean.slice(0, 12000);
+}
+
+async function extractWithAiFromHtml(
+  html: string,
+  limit: number,
+): Promise<ExternalFeedbackInput[]> {
+  if (!process.env.OPENROUTER_API_KEY) {
+    return [];
+  }
+
+  const pageText = htmlToCleanText(html);
+  if (pageText.length < 50) {
+    return [];
+  }
+
+  try {
+    const agent = mastra.getAgentById("review-extractor-agent");
+    const response = await agent.generate(
+      `Extraia até ${limit} avaliações reais de clientes do texto abaixo. Retorne apenas o JSON array.\n\n${pageText}`,
+    );
+
+    const rawText = response.text?.trim() ?? "";
+    const jsonMatch = rawText.match(/\[[\s\S]*\]/);
+    if (!jsonMatch) {
+      return [];
+    }
+
+    const parsed = JSON.parse(jsonMatch[0]) as unknown;
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    const results: ExternalFeedbackInput[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object") continue;
+      const record = item as Record<string, unknown>;
+      const comment =
+        typeof record.comment === "string"
+          ? record.comment.trim().slice(0, 2000)
+          : "";
+      if (comment.length < 3) continue;
+
+      const authorName =
+        typeof record.author_name === "string" && record.author_name.trim()
+          ? record.author_name.trim().slice(0, 120)
+          : "Cliente do produto";
+      const score = normalizeScore(record.score);
+
+      results.push({
+        score,
+        comment,
+        authorName,
+        externalReviewId: buildReviewId(authorName, score, comment),
+      });
+    }
+
+    return results;
+  } catch (error) {
+    console.warn("[extractWithAiFromHtml] AI extraction failed:", error);
+    return [];
+  }
+}
+
+export async function extractReviewsFromHtml(
+  html: string,
+  limit = 10,
+): Promise<ExtractExternalReviewsResult> {
+  let candidates = [
+    ...extractFromJsonLd(html),
+    ...extractFromMicrodataHtml(html),
+    ...extractFromJudgemeHtml(html),
+  ];
+
+  if (candidates.length === 0) {
+    candidates = await extractWithAiFromHtml(html, limit);
+  }
+
+  const uniqueMap = new Map<string, ExternalFeedbackInput>();
+  for (const item of candidates) {
+    const key =
+      item.externalReviewId ??
+      buildReviewId(item.authorName ?? "", item.score, item.comment);
+    if (!uniqueMap.has(key)) {
+      uniqueMap.set(key, { ...item, externalReviewId: key });
+    }
+    if (uniqueMap.size >= limit) break;
+  }
+
+  const reviews = Array.from(uniqueMap.values());
+  if (reviews.length === 0) {
+    return {
+      reviews: [],
+      reason:
+        "Nenhuma avaliação pública foi encontrada no HTML da página (o site pode carregar comentários via JavaScript).",
+    };
+  }
+
+  return { reviews };
 }
 
 export async function extractReviewsFromProductUrl(
@@ -219,30 +365,5 @@ export async function extractReviewsFromProductUrl(
   }
 
   const html = await response.text();
-  const candidates = [
-    ...extractFromJsonLd(html),
-    ...extractFromJudgemeHtml(html),
-  ];
-
-  const uniqueMap = new Map<string, ExternalFeedbackInput>();
-  for (const item of candidates) {
-    const key =
-      item.externalReviewId ??
-      buildReviewId(item.authorName ?? "", item.score, item.comment);
-    if (!uniqueMap.has(key)) {
-      uniqueMap.set(key, { ...item, externalReviewId: key });
-    }
-    if (uniqueMap.size >= limit) break;
-  }
-
-  const reviews = Array.from(uniqueMap.values());
-  if (reviews.length === 0) {
-    return {
-      reviews: [],
-      reason:
-        "Nenhuma avaliação pública estruturada foi encontrada no HTML da página (o site pode carregar comentários via JavaScript).",
-    };
-  }
-
-  return { reviews };
+  return extractReviewsFromHtml(html, limit);
 }

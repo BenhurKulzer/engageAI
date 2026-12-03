@@ -85,15 +85,59 @@
     },
     {
       "parameters": {
+        "method": "GET",
+        "url": "={{ $json.product.externalLink }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "pt-BR,pt;q=0.9,en;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "b8c4e1a2-4444-4444-8888-000000000005",
+      "name": "Buscar HTML do Produto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 300],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
         "method": "POST",
-        "url": "=https://engage-ai-ten.vercel.app/api/v1/products/{{ $json.product.id }}/feedbacks/sync",
+        "url": "=https://engage-ai-ten.vercel.app/api/v1/products/{{ $('Enviar para engageAI').item.json.product.id }}/feedbacks/sync",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"html\": {{ JSON.stringify($json.data ?? \"\") }}\n}",
         "options": {}
       },
       "id": "b8c4e1a2-4444-4444-8888-000000000004",
       "name": "Sincronizar Comentários do Produto",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [960, 300]
+      "position": [1200, 300]
     }
   ],
   "pinData": {},
@@ -121,6 +165,17 @@
       ]
     },
     "Enviar para engageAI": {
+      "main": [
+        [
+          {
+            "node": "Buscar HTML do Produto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar HTML do Produto": {
       "main": [
         [
           {

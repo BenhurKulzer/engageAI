@@ -1,4 +1,7 @@
-import { extractReviewsFromProductUrl } from "@/server/services/external-reviews";
+import {
+  extractReviewsFromHtml,
+  extractReviewsFromProductUrl,
+} from "@/server/services/external-reviews";
 import {
   ProductNotFoundError,
   getProductDetailsWithFeedbacks,
@@ -8,7 +11,7 @@ import { generateProductAiSummary } from "@/server/services/product-ai-summary";
 import { NextResponse } from "next/server";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
@@ -22,9 +25,25 @@ export async function POST(
       );
     }
 
-    const extracted = await extractReviewsFromProductUrl(
-      details.product.externalLink,
-    );
+    let providedHtml: string | undefined;
+    const rawBody = await request.text();
+    if (rawBody.trim()) {
+      try {
+        const parsed = JSON.parse(rawBody) as { html?: unknown };
+        if (typeof parsed.html === "string" && parsed.html.trim()) {
+          providedHtml = parsed.html;
+        }
+      } catch {
+        return NextResponse.json(
+          { error: "Corpo da requisição inválido. Envie um JSON válido." },
+          { status: 400 },
+        );
+      }
+    }
+
+    const extracted = providedHtml
+      ? await extractReviewsFromHtml(providedHtml)
+      : await extractReviewsFromProductUrl(details.product.externalLink);
 
     if (extracted.reviews.length === 0) {
       return NextResponse.json(
