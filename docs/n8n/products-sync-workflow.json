@@ -63,28 +63,34 @@
           "values": [
             {
               "key": "name",
-              "cssSelector": "[data-testid=\"product-card\"] [class*=\"Title\"], [data-testid=\"deal-card\"] [class*=\"Title\"], a[href*=\"/dp/\"] span",
+              "cssSelector": ".dcl-product-label, .dcl-product .a-truncate-full, [data-testid=\"product-card\"] [class*=\"Title\"], a[href*=\"/dp/\"] span",
+              "returnValue": "text",
+              "returnArray": true
+            },
+            {
+              "key": "description",
+              "cssSelector": ".dcl-badge-label, .dcl-product-badge, .dcl-product .a-size-mini, [data-testid=\"product-card\"] [class*=\"Badge\"]",
+              "returnValue": "text",
+              "returnArray": true
+            },
+            {
+              "key": "price",
+              "cssSelector": ".dcl-product .a-price .a-offscreen, .dcl-product .a-price-whole, .a-price .a-offscreen, .a-price-whole",
               "returnValue": "text",
               "returnArray": true
             },
             {
               "key": "external_link",
-              "cssSelector": "[data-testid=\"product-card\"] a[href*=\"/dp/\"], [data-testid=\"deal-card\"] a[href*=\"/dp/\"], a[href*=\"/dp/\"]",
+              "cssSelector": ".dcl-product-link, [data-testid=\"product-card\"] a[href*=\"/dp/\"], a[href*=\"/dp/\"]",
               "returnValue": "attribute",
               "attribute": "href",
               "returnArray": true
             },
             {
               "key": "image_url",
-              "cssSelector": "[data-testid=\"product-card\"] img, [data-testid=\"deal-card\"] img, img[src*=\"m.media-amazon.com/images/I/\"]",
+              "cssSelector": ".dcl-dynamic-image, [data-testid=\"product-card\"] img, img[src*=\"m.media-amazon.com/images/I/\"]",
               "returnValue": "attribute",
               "attribute": "src",
-              "returnArray": true
-            },
-            {
-              "key": "price",
-              "cssSelector": "[data-testid=\"product-card\"] .a-price .a-offscreen, [data-testid=\"deal-card\"] .a-price .a-offscreen, .a-price .a-offscreen",
-              "returnValue": "text",
               "returnArray": true
             }
           ]
@@ -101,7 +107,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const raw = $input.first().json;\nconst names = Array.isArray(raw.name) ? raw.name : (raw.name ? [raw.name] : []);\nconst links = Array.isArray(raw.external_link) ? raw.external_link : (raw.external_link ? [raw.external_link] : []);\nconst images = Array.isArray(raw.image_url) ? raw.image_url : (raw.image_url ? [raw.image_url] : []);\nconst prices = Array.isArray(raw.price) ? raw.price : (raw.price ? [raw.price] : []);\n\nconst parsePrice = (val) => {\n  const match = String(val || '').match(/(\\d{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+(?:\\.\\d{2})?)/);\n  if (!match) return undefined;\n  const normalized = match[1].includes(',')\n    ? match[1].replace(/\\./g, '').replace(',', '.')\n    : match[1];\n  const num = Number(normalized);\n  return Number.isNaN(num) || num < 0 ? undefined : num;\n};\n\nconst origin = 'https://www.amazon.com.br';\nconst seen = new Set();\nconst items = [];\nconst total = Math.min(links.length, 10);\n\nfor (let i = 0; i < total; i++) {\n  const rawLink = String(links[i] || '').trim();\n  const name = String(names[i] || '').trim().slice(0, 150);\n  if (!rawLink || name.length < 3) continue;\n\n  const fullLink = rawLink.startsWith('http') ? rawLink : `${origin}${rawLink.startsWith('/') ? '' : '/'}${rawLink}`;\n  const asinMatch = fullLink.match(/\\/dp\\/([A-Z0-9]{10})/i);\n  const normalizedLink = asinMatch ? `${origin}/dp/${asinMatch[1]}` : fullLink;\n\n  if (seen.has(normalizedLink)) continue;\n  seen.add(normalizedLink);\n\n  const img = String(images[i] || '').trim();\n  items.push({\n    json: {\n      name,\n      description: '',\n      external_link: normalizedLink,\n      image_url: img.startsWith('http') ? img : '',\n      price: parsePrice(prices[i]),\n      score: false,\n    },\n  });\n}\n\nif (items.length === 0) {\n  throw new Error('Nenhum produto extraído pelo nó Extract HTML Content.');\n}\n\nreturn items;"
+        "jsCode": "const raw = $input.first().json;\nconst toArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);\nconst names = toArray(raw.name);\nconst descriptions = toArray(raw.description);\nconst links = toArray(raw.external_link ?? raw.url);\nconst images = toArray(raw.image_url ?? raw.image);\nconst prices = toArray(raw.price);\n\nconst parsePrice = (val) => {\n  const match = String(val || '').match(/(\\d{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+(?:\\.\\d{2})?|\\d+)/);\n  if (!match) return undefined;\n  const normalized = match[1].includes(',')\n    ? match[1].replace(/\\./g, '').replace(',', '.')\n    : match[1];\n  const num = Number(normalized);\n  return Number.isNaN(num) || num < 0 ? undefined : num;\n};\n\nconst origin = 'https://www.amazon.com.br';\nconst seen = new Set();\nconst items = [];\nconst total = Math.min(links.length, 10);\n\nfor (let i = 0; i < total; i++) {\n  const rawLink = String(links[i] || '').trim();\n  const name = String(names[i] || '').trim().slice(0, 150);\n  if (!rawLink || name.length < 3) continue;\n\n  const fullLink = rawLink.startsWith('http') ? rawLink : `${origin}${rawLink.startsWith('/') ? '' : '/'}${rawLink}`;\n  const asinMatch = fullLink.match(/\\/dp\\/([A-Z0-9]{10})/i);\n  const normalizedLink = asinMatch ? `${origin}/dp/${asinMatch[1]}` : fullLink;\n\n  if (seen.has(normalizedLink)) continue;\n  seen.add(normalizedLink);\n\n  const img = String(images[i] || '').trim();\n  const description = String(descriptions[i] || '').trim().slice(0, 1000);\n  items.push({\n    json: {\n      name,\n      description,\n      external_link: normalizedLink,\n      image_url: img.startsWith('http') ? img : '',\n      price: parsePrice(prices[i]),\n      score: false,\n    },\n  });\n}\n\nif (items.length === 0) {\n  throw new Error('Nenhum produto extraído pelo nó Extract HTML Content.');\n}\n\nreturn items;"
       },
       "id": "b8c4e1a2-2222-4444-8888-000000000008",
       "name": "Montar JSON dos Produtos",
